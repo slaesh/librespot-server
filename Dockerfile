@@ -15,13 +15,13 @@ COPY --from=planner /app/recipe.json recipe.json
 # Build dependencies - this is the layer that will be cached
 RUN cargo chef cook --release --recipe-path recipe.json
 
-# Build & test application
+# Build application (tests are executed in CI prior to image build)
 COPY Cargo.toml Cargo.lock* ./
 COPY src ./src
 COPY openapi.json asyncapi.json ./
 ARG APP_VERSION=""
 ENV APP_VERSION=$APP_VERSION
-RUN cargo test --release && cargo build --release --bin librespot-server
+RUN cargo build --release --bin librespot-server
 
 # Stage 3: Runtime
 FROM debian:bookworm-slim
