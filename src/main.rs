@@ -4,7 +4,7 @@ use librespot_core::authentication::Credentials;
 use librespot_core::cache::Cache;
 use librespot_core::config::{DeviceType, SessionConfig};
 use librespot_core::session::Session;
-use librespot_playback::config::PlayerConfig;
+use librespot_playback::config::{Bitrate, PlayerConfig};
 use librespot_playback::player::Player;
 use std::env;
 use std::path::PathBuf;
@@ -151,6 +151,54 @@ async fn main() -> anyhow::Result<()> {
         .unwrap_or_else(|_| "50".to_string())
         .parse::<u32>()
         .unwrap_or(50);
+
+    // Audio & Player configuration
+    let bitrate_kbps = env::var("BITRATE")
+        .unwrap_or_else(|_| "320".to_string())
+        .parse::<u32>()
+        .unwrap_or(320);
+    let bitrate = match bitrate_kbps {
+        96 => Bitrate::Bitrate96,
+        160 => Bitrate::Bitrate160,
+        _ => Bitrate::Bitrate320,
+    };
+    let gapless = env::var("GAPLESS")
+        .map(|v| !matches!(v.to_lowercase().as_str(), "false" | "0" | "no"))
+        .unwrap_or(true);
+    let normalisation = env::var("NORMALISATION")
+        .map(|v| matches!(v.to_lowercase().as_str(), "true" | "1" | "yes"))
+        .unwrap_or(false);
+    let sink_config = sink::FifoSinkConfig {
+        smoothing_enabled: env::var("AUDIO_SMOOTHING")
+            .map(|v| matches!(v.to_lowercase().as_str(), "true" | "1" | "yes"))
+            .unwrap_or(false),
+        fade_ms: env::var("FADE_MS")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(8),
+        stop_tail_ms: env::var("STOP_TAIL_MS")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(40),
+        write_gap_ms: env::var("WRITE_GAP_MS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(100),
+    };
+    info!(
+        "Audio config: bitrate={}kbps, gapless={}, normalisation={}, smoothing={} (fade={}ms, stop_tail={}ms, write_gap={}ms)",
+        match bitrate {
+            Bitrate::Bitrate96 => 96,
+            Bitrate::Bitrate160 => 160,
+            Bitrate::Bitrate320 => 320,
+        },
+        gapless,
+        normalisation,
+        sink_config.smoothing_enabled,
+        sink_config.fade_ms,
+        sink_config.stop_tail_ms,
+        sink_config.write_gap_ms
+    );
 
     use sha1::{Digest, Sha1};
     let device_id = hex::encode(Sha1::digest(group_id.as_bytes()));
@@ -414,12 +462,17 @@ async fn main() -> anyhow::Result<()> {
         let sink_path = pipe_path.clone();
 
         // Create player
-        let player_config = PlayerConfig::default();
+        let player_config = PlayerConfig {
+            bitrate,
+            gapless,
+            normalisation,
+            ..PlayerConfig::default()
+        };
         let player = Player::new(
             player_config,
             session.clone(),
             Box::new(shared_mixer.clone()),
-            move || Box::new(sink::FifoSink::new(sink_path.clone())),
+            move || Box::new(sink::FifoSink::with_config(sink_path.clone(), sink_config)),
         );
         let mut event_receiver = player.get_player_event_channel();
 

@@ -10,6 +10,13 @@ services:
       - PIPE_PATH=/tmp/audio_fifos/living-room
       - API_PORT=25000
       - INITIAL_VOLUME=50
+      # - BITRATE=320
+      # - GAPLESS=true
+      # - NORMALISATION=false
+      # - AUDIO_SMOOTHING=true
+      # - FADE_MS=8
+      # - STOP_TAIL_MS=40
+      # - WRITE_GAP_MS=100
       # - WEBHOOK_URL=http://localhost:8080/webhook
     volumes:
       - audio_fifos:/tmp/audio_fifos
@@ -23,7 +30,7 @@ services:
   #   network_mode: host
   #   volumes:
   #     - audio_fifos:/tmp/audio_fifos
-  #   command: snapserver --soundcard "pipe:///tmp/audio_fifos/living-room?name=Spotify&sampleformat=44100:16:2"
+  #   command: snapserver --soundcard "pipe:///tmp/audio_fifos/living-room?name=Spotify&sampleformat=44100:16:2&dryout_ms=2000"
 
 volumes:
   audio_fifos:

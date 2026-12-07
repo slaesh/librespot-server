@@ -63,6 +63,13 @@ docker compose up -d
 | `CACHE_PATH` | `CACHE_DIR` | `"/var/cache/librespot"` | Directory for cached Spotify credentials and `playback_state.json`. |
 | `WEBHOOK_URL` | — | *Optional* | If set, all events are POSTed as JSON to this URL. |
 | `INITIAL_VOLUME` | — | `"50"` | Initial volume (`0–100`) when no persisted state exists. |
+| `BITRATE` | — | `"320"` | Spotify stream bitrate in kbps (`96`, `160`, or `320`). |
+| `GAPLESS` | — | `"true"` | Enable gapless playback between consecutive tracks (`true` / `false`). |
+| `NORMALISATION` | — | `"false"` | Enable Spotify loudness normalisation (`true` / `false`). |
+| `AUDIO_SMOOTHING` | — | `"false"` | Opt-in click/pop prevention: raised-cosine fade-in/out on start/stop, automatic fade-in after write gaps, and stop silence tail (`true` / `false`). |
+| `FADE_MS` | — | `"8"` | Fade-in / fade-out duration in ms when `AUDIO_SMOOTHING=true` (`0` disables fading). |
+| `STOP_TAIL_MS` | — | `"40"` | Trailing silence in ms written on `stop()` when `AUDIO_SMOOTHING=true` so Snapserver flushes partial chunks. |
+| `WRITE_GAP_MS` | — | `"100"` | Inter-write pause threshold in ms that triggers a fade-in when `AUDIO_SMOOTHING=true`. |
 
 ## REST & WebSocket API (`/api/v1`)
 
