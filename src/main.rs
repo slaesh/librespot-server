@@ -153,14 +153,18 @@ async fn main() -> anyhow::Result<()> {
         .unwrap_or(50);
 
     // Audio & Player configuration
-    let bitrate_kbps = env::var("BITRATE")
-        .unwrap_or_else(|_| "320".to_string())
-        .parse::<u32>()
-        .unwrap_or(320);
-    let bitrate = match bitrate_kbps {
-        96 => Bitrate::Bitrate96,
-        160 => Bitrate::Bitrate160,
-        _ => Bitrate::Bitrate320,
+    let bitrate = match env::var("BITRATE").ok().as_deref() {
+        None => Bitrate::Bitrate320,
+        Some("96") => Bitrate::Bitrate96,
+        Some("160") => Bitrate::Bitrate160,
+        Some("320") => Bitrate::Bitrate320,
+        Some(other) => {
+            tracing::warn!(
+                "Unsupported BITRATE '{}'; falling back to 320 kbps (supported: 96, 160, 320)",
+                other
+            );
+            Bitrate::Bitrate320
+        }
     };
     let gapless = env::var("GAPLESS")
         .map(|v| !matches!(v.to_lowercase().as_str(), "false" | "0" | "no"))
